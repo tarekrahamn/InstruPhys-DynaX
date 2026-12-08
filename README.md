@@ -4,8 +4,6 @@ Code, notebooks and saved experiment artifacts for the paper **"InstruPhys-DynaX
 
 The project detects 20 classes of physics-laboratory instruments in photographs. It builds on **YOLOv11s**, adds channel-spatial attention and input-dependent multi-scale feature fusion (**DynaX**), and uses a three-model deep ensemble with normalized predictive entropy to decide which detections to accept and which to refer for verification.
 
-> **Read this first.** In our experiments the DynaX modules do **not** improve detection accuracy over a YOLOv11s baseline trained with the same protocol, and the ensemble uncertainty shows no architecture-specific advantage over a YOLOv11s seed ensemble. The repository documents this result in full; see [Main results](#main-results) and the paper.
-
 ---
 
 ## Contents
@@ -14,7 +12,7 @@ The project detects 20 classes of physics-laboratory instruments in photographs.
 - [Repository layout](#repository-layout)
 - [Reproducing the main experiment](#reproducing-the-main-experiment)
 - [What the main notebook does](#what-the-main-notebook-does)
-- [Main results](#main-results)
+- [Reproducibility note](#reproducibility-note)
 - [Other experiment threads](#other-experiment-threads)
 - [Security: API keys](#security-api-keys)
 - [Known limitations](#known-limitations)
@@ -24,19 +22,19 @@ The project detects 20 classes of physics-laboratory instruments in photographs.
 
 ## Dataset
 
-|            |                                                                              |
-| ---------- | ---------------------------------------------------------------------------- |
-| Images     | 3,048 (train 2,134 / val 610 / test 304)                                     |
-| Instances  | 5,185 bounding boxes (3,617 / 1,043 / 525)                                   |
-| Classes    | 20 physics-laboratory instruments                                            |
-| Archive    | Mendeley Data: <https://data.mendeley.com/datasets/ywth33dpww/3> (CC BY 4.0) |
-| Annotation | Roboflow, workspace `team-rahman`, project `physics_lab_apparatus-kzk1d`     |
+| | |
+|---|---|
+| Images | 3,048 (train 2,134 / val 610 / test 304) |
+| Instances | 5,185 bounding boxes (3,617 / 1,043 / 525) |
+| Classes | 20 physics-laboratory instruments |
+| Archive | Mendeley Data: <https://data.mendeley.com/datasets/ywth33dpww/3> (CC BY 4.0) |
+| Annotation | Roboflow, workspace `team-rahman`, project `physics_lab_apparatus-kzk1d` |
 
 The dataset is **not** stored in this repository. The notebooks download it from Roboflow (the main notebook uses **dataset version 11**; the earlier YOLOv8/v9/v11 notebooks use **version 7**).
 
 Some label files contain polygons instead of boxes. The main notebook converts polygons to boxes before training and evaluation, so all 304 test images (525 instances) are used by both the Ultralytics validator and the ensemble evaluator.
 
-**Train–test overlap.** 22 of 304 test images (7.2 %) share a source photograph with a training image, and 35 (11.5 %) are within 25 bits of a training image in a 256-bit difference hash. The main notebook includes a leakage check and a leakage-free re-evaluation (see below).
+**Train–test overlap.** Some test images share a source photograph with, or are near-duplicates of, training images. The main notebook includes a leakage check and a leakage-free re-evaluation (see below).
 
 ---
 
@@ -83,20 +81,20 @@ Seeds: the baseline (A) and the full detector (D) are trained with seeds **42–
 
 ## What the main notebook does
 
-| Section | Content                                                                                                                                          |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1–3     | Setup, source files, configuration, dataset download, polygon-to-box conversion                                                                  |
-| 3b      | Dataset counts per split and class                                                                                                               |
-| 3c      | **Leakage check**: shared source photographs and perceptual-hash distance to the nearest training image                                          |
-| 4       | Smoke tests: the new modules start close to identity and receive gradients                                                                       |
-| 5       | Training of baseline, attention only, fusion only, full detector over several seeds (two GPUs in parallel)                                       |
-| 6       | Ablation table (mean ± SD, Welch and exact permutation tests), efficiency (parameters, FLOPs, latency), repeated runs                            |
-| 7       | Deep-ensemble uncertainty: ECE, Brier, AURC, error-detection AUROC; validation-selected threshold and selective prediction                       |
-| 7c      | Object-level selective prediction, image-level bootstrap intervals, sensitivity to the box-association IoU and to unmatched members, error types |
-| 7d      | **Leakage-free** re-evaluation (two strictness levels)                                                                                           |
-| 7e      | Seed-level analysis over all single models and ensembles, exact permutation tests                                                                |
-| 7b      | Class-wise AP@50, confusion matrices, ROC curves                                                                                                 |
-| 8       | Qualitative comparison and uncertainty visualisation                                                                                             |
+| Section | Content |
+|---|---|
+| 1–3 | Setup, source files, configuration, dataset download, polygon-to-box conversion |
+| 3b | Dataset counts per split and class |
+| 3c | **Leakage check**: shared source photographs and perceptual-hash distance to the nearest training image |
+| 4 | Smoke tests: the new modules start close to identity and receive gradients |
+| 5 | Training of baseline, attention only, fusion only, full detector over several seeds (two GPUs in parallel) |
+| 6 | Ablation table (mean ± SD, Welch and exact permutation tests), efficiency (parameters, FLOPs, latency), repeated runs |
+| 7 | Deep-ensemble uncertainty: ECE, Brier, AURC, error-detection AUROC; validation-selected threshold and selective prediction |
+| 7c | Object-level selective prediction, image-level bootstrap intervals, sensitivity to the box-association IoU and to unmatched members, error types |
+| 7d | **Leakage-free** re-evaluation (two strictness levels) |
+| 7e | Seed-level analysis over all single models and ensembles, exact permutation tests |
+| 7b | Class-wise AP@50, confusion matrices, ROC curves |
+| 8 | Qualitative comparison and uncertainty visualisation |
 
 ### Method in brief
 
@@ -108,38 +106,9 @@ Seeds: the baseline (A) and the full detector (D) are trained with seeds **42–
 
 ---
 
-## Main results
+## Reproducibility note
 
-All numbers are on the test split (304 images, 525 instances). Mean ± sample SD over seeds; details, tables and caveats are in the paper.
-
-**Detection (Ultralytics validator, 5 seeds)**
-
-| Model                           | mAP@50          | mAP@50–95       |
-| ------------------------------- | --------------- | --------------- |
-| YOLOv11s (retrained baseline)   | 0.9876 ± 0.0017 | 0.7113 ± 0.0053 |
-| InstruPhys-DynaX (single model) | 0.9878 ± 0.0015 | 0.7132 ± 0.0031 |
-
-Welch p = 0.86 / 0.51 and exact permutation p = 0.81 / 0.48: **no detectable difference.** The three-seed ablation attributes no measurable gain to attention or fusion either.
-
-**Cost (single model, batch 1, FP32, Tesla T4)**
-
-|          | Params            | GFLOPs          | Latency               |
-| -------- | ----------------- | --------------- | --------------------- |
-| YOLOv11s | 9.44 M            | 21.46           | 12.6 ms               |
-| DynaX    | 10.63 M (+12.6 %) | 26.08 (+21.5 %) | 16.7 ms (about +33 %) |
-
-The ensemble needs three forward passes.
-
-**Uncertainty and selective prediction**
-
-- ECE is about 0.15 for every model; the ensemble does not improve calibration.
-- The DynaX ensemble is not better than a YOLOv11s seed ensemble in Brier score, AURC or error-detection AUROC. Paired bootstrap intervals include zero, and a permutation test over five seeds per architecture finds no uncertainty metric that survives multiplicity correction.
-- With the validation-selected threshold (tau = 0.0085) the DynaX ensemble accepts 84.6 % of detections and the selective risk falls from 0.0449 to 0.0221. At object level, 13.0 % of ground-truth objects are referred although correctly detected, and 2.9 % are never detected (referral cannot help with those).
-- Removing test images that overlap with the training data changes the detection metrics by at most about 0.003 mAP@50.
-
-**Interpretation.** InstruPhys-DynaX reaches the accuracy of its baseline at a higher cost. The contribution lies in the dataset, the evaluation protocol, and an uncertainty-guided referral mechanism whose benefit is demonstrated for the DynaX ensemble but not shown to depend on the proposed architecture.
-
-> **Reproducibility note.** Retraining the DynaX models with the same seeds does not reproduce the uncertainty metrics and the validation-selected threshold exactly (training is not bit-wise deterministic). The numbers above come from one set of trained runs; re-select `tau` for any newly trained ensemble.
+Training is not bit-wise deterministic: retraining with the same seeds does not reproduce every metric exactly, and the validation-selected uncertainty threshold `tau` must be re-selected for every newly trained ensemble. All reported numbers and tables are in the paper and in the saved outputs of the main notebook.
 
 ---
 
@@ -147,13 +116,13 @@ The ensemble needs three forward passes.
 
 These are earlier or adjacent experiments. They were run with different dataset versions, code and evaluation procedures, so **their numbers are not directly comparable** with the main notebook.
 
-| Folder                                                         | Content                                                                                                                                                                                                                                                                                                                                                                 |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Yolov9/`, `yoloV8/`, `yolov11_pysics/`                        | Training notebooks for YOLOv9, YOLOv8 and YOLOv11 on dataset version 7, with weights, `results.csv`, PR/F1 curves and confusion matrices. Rows marked with a dagger in the paper's baseline tables come from these runs.                                                                                                                                                |
-| `Mobilenetv3 and resnet50 code/`, `mobile netv3/`, `resnet50/` | Image-level classification: labels are derived from the detection dataset and MobileNetV3 / ResNet50 classifiers are trained; weights and metric plots included.                                                                                                                                                                                                        |
-| `v11+gemeni/`                                                  | Prototype that crops YOLO detections and asks a Gemini model for a description and question answering; example images and JSON outputs.                                                                                                                                                                                                                                 |
-| `ablation_Study/`                                              | `ablation_Study.py` compares three explanation set-ups (YOLO + Gemini, Gemini without YOLO, YOLO-only labels) with BLEU, ROUGE-L and BERTScore. Usage: see `run.sh`. Needs `GEMINI_API_KEY`, `sacrebleu`, `rouge_score`, `bert_score`.                                                                                                                                  |
-| `experiment.py`                                                | Standalone command-line version with `train`, `eval` and `ensemble` sub-commands and `baseline` / `attention` / `full` variants. Its implementation is simpler and **distinct from the main notebook** (different architecture code and evaluation, and different defaults, e.g. `--tau 0.3`, `--iou 0.5`). Paper numbers come from the notebook, not from this script. |
+| Folder | Content |
+|---|---|
+| `Yolov9/`, `yoloV8/`, `yolov11_pysics/` | Training notebooks for YOLOv9, YOLOv8 and YOLOv11 on dataset version 7, with weights, `results.csv`, PR/F1 curves and confusion matrices. Rows marked with a dagger in the paper's baseline tables come from these runs. |
+| `Mobilenetv3 and resnet50 code/`, `mobile netv3/`, `resnet50/` | Image-level classification: labels are derived from the detection dataset and MobileNetV3 / ResNet50 classifiers are trained; weights and metric plots included. |
+| `v11+gemeni/` | Prototype that crops YOLO detections and asks a Gemini model for a description and question answering; example images and JSON outputs. |
+| `ablation_Study/` | `ablation_Study.py` compares three explanation set-ups (YOLO + Gemini, Gemini without YOLO, YOLO-only labels) with BLEU, ROUGE-L and BERTScore. Usage: see `run.sh`. Needs `GEMINI_API_KEY`, `sacrebleu`, `rouge_score`, `bert_score`. |
+| `experiment.py` | Standalone command-line version with `train`, `eval` and `ensemble` sub-commands and `baseline` / `attention` / `full` variants. Its implementation is simpler and **distinct from the main notebook** (different architecture code, evaluation and defaults). The paper's results come from the notebook, not from this script. |
 
 Example for the standalone script:
 
@@ -173,7 +142,7 @@ Several notebooks in this repository were committed with **hard-coded Roboflow a
 
 1. **Revoke or rotate** the Roboflow key and the Google API key now.
 2. Remove them from the notebooks and from the **git history** (for example with `git filter-repo` or BFG); deleting them in a new commit is not enough.
-3. Read keys from the environment instead. On Kaggle, add them under _Add-ons -> Secrets_:
+3. Read keys from the environment instead. On Kaggle, add them under *Add-ons -> Secrets*:
 
 ```python
 import os
@@ -188,8 +157,12 @@ For the Gemini scripts use `GOOGLE_API_KEY` / `GEMINI_API_KEY` environment varia
 
 ## Known limitations
 
+- The test split is small (304 images, 525 instances), so per-class estimates and the uncertainty metrics are noisy.
+- The data were collected at a single institution; there is no external validation set.
 - The split was not grouped by source photograph; the leakage-free re-evaluation reduces but does not remove this concern.
+- Only a limited number of seeds was trained per configuration (see Section 5 of the notebook).
 - The ensemble was compared with a YOLOv11s seed ensemble, not with other uncertainty estimators (for example MC dropout) or other detector families.
+- There is no human-in-the-loop module; the verification flag only labels a detection.
 
 ---
 
@@ -200,11 +173,12 @@ If you use the code or the dataset, please cite the paper (reference to be added
 ```bibtex
 @article{rahman_instruphys_dynax,
   title  = {InstruPhys-DynaX: Dynamic Multi-Scale Feature Fusion and Uncertainty-Aware Detection of Physics Laboratory Instruments},
-  author = {Rahman, Tarek and Hossen, Md Shaharia and Jannat, Miftahul and Jishan, Md. Rahadul Islam and Rahman, Md. Musfiqur and Rahman, Md. Mahbubur and Biswas, Susmita and Islam, Sadia and Mukta, Jannatun Noor},
+  author = {Rahman, Tarek and Jannat, Miftahul and Hossen, Md Shaharia and Jishan, Md. Rahadul Islam and Rahman, Md. Musfiqur and Rahman, Md. Mahbubur and Biswas, Susmita and Islam, Sadia and Mukta, Jannatun Noor},
   note   = {Manuscript; details to be updated}
 }
 ```
 
 - **Dataset license:** CC BY 4.0.
-- **Code license:** not yet specified. Add a `LICENSE` file (for example MIT or Apache-2.0) before reuse; the code builds on [Ultralytics](https://github.com/ultralytics/ultralytics), which is released under AGPL-3.0, so check the implications for redistribution.
-- **Contact:** Tarek Rahman (corresponding author), United International University, Dhaka.
+- **Code license:** MIT, see [`LICENSE`](LICENSE). The code builds on [Ultralytics](https://github.com/ultralytics/ultralytics), which is released under AGPL-3.0; check its terms when redistributing models or derived work.
+- **Contact:** Tarek Rahman (corresponding author), Department of Computer Science and Engineering, United International University, Dhaka, Bangladesh, <trahman221182@bscse.uiu.ac.bd>.
+- **Authors:** T. Rahman, M. Jannat, M. S. Hossen, Md. R. I. Jishan, Md. M. Rahman, Md. M. Rahman, S. Biswas, S. Islam, J. N. Mukta (United International University, Dhaka; International Islamic University Chittagong).
